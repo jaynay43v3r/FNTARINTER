@@ -99,14 +99,13 @@
       bar.parentElement.style.opacity=e.detail.totalProgress>=1?0:1; });
     mv.addEventListener('load',()=>{ mv.animationName='Urutan'; mv.play(); mv.pause(); mv.currentTime=cur; ready=true; ui(); });
 
-    // Di AR model tampil diperbesar 3x (ukuran tetap, bisa dicubit untuk zoom). Tombol Reset mengembalikan ukuran
-    // dan menutup kardus lagi.
-    let inAR=false;
-    function applyScale(){ mv.scale='3 3 3'; }
-    $('ar-reset').onclick=()=>{ mv.scale='1 1 1'; requestAnimationFrame(applyScale); go(0); };
+    // Di AR model tampil diperbesar 3x (bisa dicubit untuk zoom). Tombol "Reset" berpindah antara ukuran asli 1:1 dan 3x.
+    let inAR=false, asli=false;
+    function applyScale(){ mv.scale=asli?'1 1 1':'3 3 3'; }
+    $('ar-reset').onclick=()=>{ asli=!asli; applyScale(); };
     $('ar-button').addEventListener('click',applyScale);            // Scene Viewer / Quick Look: skala dipakai saat AR dibuka
     mv.addEventListener('ar-status',e=>{ const st=e.detail.status;
-      if(st==='session-started'){ inAR=true; applyScale(); }
+      if(st==='session-started'){ inAR=true; asli=false; applyScale(); }
       else if(st==='not-presenting'||st==='failed'){ inAR=false; mv.scale='1 1 1'; } });
     document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&!inAR) mv.scale='1 1 1'; });
     $('ar-ui').addEventListener('beforexrselect',e=>e.preventDefault());
