@@ -63,7 +63,7 @@
       <button class="hs" slot="hotspot-lid" id="hs-lid" data-position="0m 0.066m 0m" data-normal="0m 1m 0m">Ketuk untuk buka</button>
       <button class="hs" slot="hotspot-bottle" id="hs-bottle" data-position="0m 0.058m 0.058m" data-normal="0m 1m 0m" hidden>Info produk</button>
       <div id="ar-ui">
-        <button id="ar-size" class="alt">Sesuaikan ke Ukuran Asli</button>
+        <button id="ar-reset" class="alt">Reset</button>
         <button id="ar-box">Buka Kardus</button>
         <button id="ar-bottle" class="alt">Keluarkan Botol</button>
       </div>
@@ -75,7 +75,6 @@
     <button id="btn-box">Buka Kardus</button>
     <button id="btn-bottle" class="alt">Keluarkan Botol</button>
     <button id="btn-spin" class="alt" disabled>Putar Botol</button>
-    <button id="btn-size" class="alt">Ukuran AR: Diperbesar 3×</button>
   </div>
   <div class="scrub"><span>Tutup</span><input id="slider" type="range" min="0" max="4.2" step="0.01" value="0" aria-label="Geser animasi"><span>Botol keluar</span></div>
   <div id="step">Kardus tertutup</div>
@@ -100,24 +99,21 @@
       bar.parentElement.style.opacity=e.detail.totalProgress>=1?0:1; });
     mv.addEventListener('load',()=>{ mv.animationName='Urutan'; mv.play(); mv.pause(); mv.currentTime=cur; ready=true; ui(); });
 
-    // Ukuran di AR: default diperbesar 3x, bisa diganti ke ukuran asli 1:1 (juga saat sesi AR berjalan). Cubit tetap bisa zoom.
-    let asli=false, inAR=false;
-    function sizeUI(){ const t=asli?'Perbesar (3×)':'Sesuaikan ke Ukuran Asli';
-      $('ar-size').textContent=t; $('btn-size').textContent=asli?'Ukuran AR: Asli 1:1':'Ukuran AR: Diperbesar 3×'; }
-    function applyScale(){ mv.scale=asli?'1 1 1':'3 3 3'; sizeUI(); }
-    function toggleSize(){ asli=!asli; if(inAR) applyScale(); else sizeUI(); }
-    $('btn-size').onclick=toggleSize; $('ar-size').onclick=toggleSize;
+    // Di AR model tampil diperbesar 3x (ukuran tetap, bisa dicubit untuk zoom). Tombol Reset mengembalikan ukuran
+    // dan menutup kardus lagi.
+    let inAR=false;
+    function applyScale(){ mv.scale='3 3 3'; }
+    $('ar-reset').onclick=()=>{ mv.scale='1 1 1'; requestAnimationFrame(applyScale); go(0); };
     $('ar-button').addEventListener('click',applyScale);            // Scene Viewer / Quick Look: skala dipakai saat AR dibuka
     mv.addEventListener('ar-status',e=>{ const st=e.detail.status;
       if(st==='session-started'){ inAR=true; applyScale(); }
       else if(st==='not-presenting'||st==='failed'){ inAR=false; mv.scale='1 1 1'; } });
     document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&!inAR) mv.scale='1 1 1'; });
     $('ar-ui').addEventListener('beforexrselect',e=>e.preventDefault());
-    sizeUI();
     (async()=>{ let ok=false; try{ ok=!!(navigator.xr && await navigator.xr.isSessionSupported('immersive-ar')); }catch(e){}
       $('arnote').textContent = ok
-        ? 'AR di perangkat ini: mode interaktif. Tombol ukuran dan botol akan muncul di layar kamera, cubit untuk zoom.'
-        : 'AR di perangkat ini memakai viewer bawaan sistem: tombol ukuran dan botol hanya ada di halaman viewer ini. Cubit zoom tetap bisa di AR.'; })();
+        ? 'AR di perangkat ini: mode interaktif. Tombol Reset, buka kardus, dan botol akan muncul di layar kamera, cubit untuk zoom.'
+        : 'AR di perangkat ini memakai viewer bawaan sistem: tombol buka kardus dan botol hanya ada di halaman viewer ini. Cubit zoom tetap bisa di AR.'; })();
 
     function ui(){
       const out=cur>=T_OUT-0.05, open=cur>0.6;
